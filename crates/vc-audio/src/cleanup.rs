@@ -42,8 +42,7 @@ impl Default for CleanupParams {
 }
 
 /// The 4-8 kHz tilt to restore: clean close-microphone recordings of the owner's voice
-/// measure -17.6 dB at the median (-18.6 to -15.2 for the middle half, see
-/// `docs/clean-voice.md`). A reference below that sounds muffled, and so does its clone.
+/// measure -17.6 dB at the median (-18.6 to -15.2 for the middle half). A reference below that sounds muffled, and so does its clone.
 const TARGET_TILT_DB: f64 = -17.0;
 
 /// Level of the 4-8 kHz band relative to the 0.5-2 kHz band (dB), measured with

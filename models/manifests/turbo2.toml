@@ -4,7 +4,7 @@
 # decoder at Q8_0, spliced from two published files; 2-step "meanflow" decoder), run by the
 # pinned CrispASR CLI. Chosen over best1 (V3 T3 + spliced s-v3voc S3Gen, 6 decoder steps)
 # because it is 4-5x cheaper in CPU with equal speaker similarity and intelligibility in
-# English and Hindi. See models/recipes/turbo2/README.md.
+# English and Hindi.
 id = "turbo2"
 kind = "crispasr-cli"
 runtime = "third_party/crispasr/PIN.toml"
@@ -102,7 +102,8 @@ restart_headroom_kib = 100000
 
 # Apple Silicon macOS, used instead of the two limits above (the kernel's footprint
 # counter and Metal's F16 buffers put the same chunks higher than on Linux). Measured
-# peaks per chunk are in models/recipes/turbo2/README.md. Linux ignores this table.
+# peaks per chunk: 3.6 s 1.203 GB, 2.8 s 1.215 GB, 6.4 s (19 words) 1.223 GB. Linux ignores
+# this table.
 [budget.macos]
 ram_budget_kib = 1500000
 restart_headroom_kib = 150000

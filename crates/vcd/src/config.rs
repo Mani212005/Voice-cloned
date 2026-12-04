@@ -54,7 +54,7 @@ pub struct EngineCfg {
     pub crash_retries: u32,
 }
 
-/// Sound cleanup around the engine (see `docs/clean-voice.md`).
+/// Sound cleanup around the engine (`vc-audio`: `cleanup.rs` and `polish.rs`).
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields, default)]
 pub struct Audio {

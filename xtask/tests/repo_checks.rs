@@ -359,15 +359,10 @@ fn markdown_commands_name_real_things() {
     );
 }
 
-/// Source comments point at docs and recipe files by path; those paths must exist.
+/// Source comments point at manifests, pins and scripts by path; those paths must exist.
 #[test]
 fn source_comments_reference_existing_files() {
-    const PREFIXES: &[&str] = &[
-        "docs/",
-        "models/recipes/",
-        "models/manifests/",
-        "third_party/",
-    ];
+    const PREFIXES: &[&str] = &["models/manifests/", "third_party/", "scripts/"];
     let root = root();
     let mut missing = Vec::new();
     for f in tracked_files() {

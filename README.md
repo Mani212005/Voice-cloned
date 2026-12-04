@@ -57,8 +57,8 @@ idle it gets the engine ready for the voice used next, and it restarts the engin
 any chunk that could take its peak RSS over the memory budget (1.1 GB on Linux, 1.5 GB on
 macOS); a chunk that still goes over fails its job. `engine.warm = false` in `vcd.toml`
 runs a cold CLI process per chunk instead; the audio is identical. The caps for each
-language and the memory measurements behind them are in
-[`models/recipes/turbo2/README.md`](models/recipes/turbo2/README.md).
+language and the budget are in `models/manifests/turbo2.toml`, with the measurements
+behind them in its comments.
 
 English text is rewritten into its spoken form before it is chunked, because the engine
 reads text literally (and lowercased): acronyms are spelled with letter names ("AI" is
@@ -91,9 +91,8 @@ rose in Hindi, and likeness was unchanged. Every job's output is then finished w
 de-esser, loudness normalization to -16 LUFS and a -1 dBFS peak limiter. Both are on by default:
 `cleanup=false` on an upload or `"polish": false` on a job opts out, and
 `[audio] reference_cleanup` and `output_polish` in `vcd.toml` change the defaults.
-Voices enrolled earlier are not changed; enroll the recording again to clean it. How to
-record a good reference, what each step does and the measurements behind it are in
-[`docs/clean-voice.md`](docs/clean-voice.md).
+Voices enrolled earlier are not changed; enroll the recording again to clean it. What each step
+does is in `crates/vc-audio` (`cleanup.rs`, `polish.rs`).
 
 Upgrading: the database migrates itself (schema v2 adds the job rate, v3 records
 whether a voice's reference was cleaned and whether a job is polished; an older vcd
@@ -190,5 +189,5 @@ run `scripts/voice-clone-service install` once to rebuild.
 
 Nothing starts it automatically: no launchd agent or login item is installed, so after a
 reboot or logout run `start` again. The service is local only; nothing leaves the machine.
-The engine's memory limit is higher on macOS than on Linux; see
-[`models/recipes/turbo2/README.md`](models/recipes/turbo2/README.md#macos-apple-silicon).
+The engine's memory limit is higher on macOS than on Linux (`[budget.macos]` in
+`models/manifests/turbo2.toml`).
