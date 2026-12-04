@@ -1,9 +1,8 @@
 # A cleaner cloned voice
 
-The cloned voice copies the reference recording it was enrolled from: its background
-hiss, and a muffled or bright tone. `vcd` now cleans each reference when it is enrolled,
-and gives every job's output a light finish. Both are on by default and either can be
-switched off.
+Guidance and evidence behind reference cleanup and output polish. What each step does and
+its parameters are in `crates/vc-audio` (`cleanup.rs`, `polish.rs`); the switches are the
+`[audio]` keys of `vcd.toml` (`crates/vcd/src/config.rs`).
 
 ## How to record a good reference
 
@@ -21,70 +20,12 @@ back what the microphone never captured.
    "voice isolation" effects off if you can find the switch. Those effects leave a dull,
    watery sound that the clone copies.
 4. **Level.** Speak at your normal volume. Peaks should stay well below the top of the
-   meter (no clipping); about -20 LUFS is ideal and `vcd` tolerates anything that is not
-   clipped.
+   meter (no clipping); about -20 LUFS is ideal.
 5. **Content.** 20-30 s of relaxed, natural speech in your usual speaking style, in one
    take. Put your best sentence first: the engine leans on the first 6-10 s. Leave about
    half a second of silence at the start and the end.
 6. **Check.** Listen back on headphones. If you hear hum, hiss, echo or traffic, move and
    record again; that is quicker than any fix.
-
-## How the cleanup is applied at enrollment
-
-`POST /v1/voices` decodes the upload, checks it (5-30 s, not silent, not clipped), and,
-unless the upload says `cleanup=false`, cleans it before storing it:
-
-1. A 70 Hz high-pass removes rumble.
-2. RNNoise (Xiph's recurrent speech denoiser, the pure-Rust `nnnoiseless` port with its
-   weights compiled in) runs at 48 kHz. Its result is mixed back with the original so
-   that nothing is turned down by more than 18 dB: noise drops, and the denoiser cannot
-   carve the voice thin.
-3. If the recording is muffled, a high shelf at 3.5 kHz gives it back its top end: the
-   4-8 kHz band is lifted toward -17 dB relative to the 0.5-2 kHz band, the median of the
-   owner's clean close-mic recordings, by at most 6 dB. A recording that is already as
-   bright is left alone; the shelf never cuts.
-4. The speech level is restored and peaks are kept under -1 dBFS.
-
-Only the cleaned reference is stored (never the upload). The voice reports
-`"reference_cleaned": true`. Cleanup takes about a second of CPU for a 15 s reference.
-Voices enrolled before this change are not touched: to clean one, enroll the same
-recording again (and delete the old voice).
-
-```sh
-curl -s -X POST $B/v1/voices -F consent_id=cns_... -F name=me -F file=@ref.wav             # cleaned
-curl -s -X POST $B/v1/voices -F consent_id=cns_... -F name=me -F cleanup=false -F file=@ref.wav  # as recorded
-```
-
-## The output polish
-
-Unless a job says `"polish": false`, its joined output is finished with:
-
-1. a 40 Hz high-pass (DC and rumble),
-2. a de-esser (the band above 5.5 kHz is turned down by up to 6 dB while it is more than
-   -12 dB of the full-band level, which only sibilants reach),
-3. loudness normalization to -16 LUFS (ITU-R BS.1770 gated loudness, the level of
-   podcasts and voice apps; the raw engine output sits near -22 LUFS),
-4. a look-ahead peak limiter at -1 dBFS.
-
-The loudness is measured over the whole job, so every chunk gets the same gain. Chunk
-files and the 1.2x rate (applied per chunk before joining) are unchanged; the polish runs
-in `vcd`, not in the engine, so the engine's memory budget is unaffected.
-
-## Switches
-
-```toml
-# vcd.toml
-[audio]
-reference_cleanup = true   # clean new references at enrollment; uploads may say cleanup=false
-output_polish = true       # polish job output; jobs may say "polish": false
-```
-
-To hear or measure either step on a file without running the service:
-
-```sh
-cargo run -q --release -p vc-audio --example cleanup -- ref.wav ref-clean.wav
-cargo run -q --release -p vc-audio --example polish -- in.wav out.wav
-```
 
 ## Decision log
 
@@ -234,10 +175,3 @@ no number here replaces.
 - **Demucs** (music source separation) and ffmpeg's spectral denoisers did less and need
   Python or ffmpeg at runtime.
 - A compressor, presence or air EQ on the output (see above).
-
-### Dependencies
-
-`nnnoiseless` 0.5.2 (BSD-3-Clause, RNNoise weights compiled in), with `easyfft`,
-`rustfft` and their small helpers, all from crates.io and pinned by `Cargo.lock`
-checksums; `cargo deny` passes. No model file is downloaded and nothing runs outside the
-`vcd` process.
