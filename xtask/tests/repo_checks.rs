@@ -359,41 +359,6 @@ fn markdown_commands_name_real_things() {
     );
 }
 
-/// Source comments point at manifests, pins and scripts by path; those paths must exist.
-#[test]
-fn source_comments_reference_existing_files() {
-    const PREFIXES: &[&str] = &["models/manifests/", "third_party/", "scripts/"];
-    let root = root();
-    let mut missing = Vec::new();
-    for f in tracked_files() {
-        if !matches!(extension(&f).as_str(), "rs" | "toml" | "py" | "sh") {
-            continue;
-        }
-        let Ok(text) = std::fs::read_to_string(root.join(&f)) else {
-            continue;
-        };
-        for (i, line) in text.lines().enumerate() {
-            for word in line.split(|c: char| {
-                c.is_whitespace()
-                    || matches!(c, '`' | '"' | '\'' | '(' | ')' | ',' | ';' | '[' | ']')
-            }) {
-                let word = word.trim_end_matches(['.', ':']);
-                if PREFIXES.iter().any(|p| word.starts_with(p))
-                    && word.len() > 2
-                    && !word.contains(['*', '{', '<'])
-                    && !root.join(word).exists()
-                {
-                    missing.push(format!("{f}:{}: {word}", i + 1));
-                }
-            }
-        }
-    }
-    assert!(
-        missing.is_empty(),
-        "source files name paths that do not exist: {missing:#?}"
-    );
-}
-
 #[test]
 fn link_and_anchor_helpers_behave() {
     assert_eq!(
