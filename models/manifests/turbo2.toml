@@ -4,7 +4,7 @@
 # decoder at Q8_0, spliced from two published files; 2-step "meanflow" decoder), run by the
 # pinned CrispASR CLI. Chosen over best1 (V3 T3 + spliced s-v3voc S3Gen, 6 decoder steps)
 # because it is 4-5x cheaper in CPU with equal speaker similarity and intelligibility in
-# English and Hindi. See models/recipes/turbo2/README.md.
+# English and Hindi.
 id = "turbo2"
 kind = "crispasr-cli"
 runtime = "third_party/crispasr/PIN.toml"
