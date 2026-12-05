@@ -102,8 +102,7 @@ restart_headroom_kib = 100000
 
 # Apple Silicon macOS, used instead of the two limits above (the kernel's footprint
 # counter and Metal's F16 buffers put the same chunks higher than on Linux). Measured
-# peaks per chunk: 3.6 s 1.203 GB, 2.8 s 1.215 GB, 6.4 s (19 words) 1.223 GB. Linux ignores
-# this table.
+# peaks per chunk are in models/recipes/turbo2/README.md. Linux ignores this table.
 [budget.macos]
 ram_budget_kib = 1500000
 restart_headroom_kib = 150000
