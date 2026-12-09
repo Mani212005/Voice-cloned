@@ -4,12 +4,17 @@ on:
   # Every merge to main runs the full checks, unfiltered.
   push:
     branches: [main]
-  # Pull requests skip the run when only Python sources or Python packaging changed:
-  # nothing in this workflow reads them (the repo-rule tests only look at tracked file
-  # names and Markdown, and the audio allowlist ignores .py files).
+  # Pull requests skip the run when only the Python package sources or Python packaging
+  # changed. The repo-rule tests read tracked file names (including any path under the
+  # private data and model directories at any depth) and Markdown links. The ignored
+  # patterns name only files directly inside the existing Python package directories, so
+  # they cannot sit under a private directory, and no Markdown links to a .py file. Every
+  # other path, including Python files in new or nested directories, still triggers the run.
   pull_request:
     paths-ignore:
-      - "**/*.py"
+      - "src/voice_clone/*.py"
+      - "src/voice_clone/hfp/*.py"
+      - "src/voice_clone/hfp/assets/*.py"
       - "pyproject.toml"
       - "uv.lock"
 
