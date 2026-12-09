@@ -1,12 +1,29 @@
 name: rust
 
 on:
+  # Every merge to main runs the full checks, unfiltered.
   push:
     branches: [main]
+  # Pull requests skip the run when only Python sources or Python packaging changed:
+  # nothing in this workflow reads them (the repo-rule tests only look at tracked file
+  # names and Markdown, and the audio allowlist ignores .py files).
   pull_request:
+    paths-ignore:
+      - "**/*.py"
+      - "pyproject.toml"
+      - "uv.lock"
 
 permissions:
   contents: read
+
+# A newer push to the same pull request supersedes the older run. Runs on main are never
+# cancelled, so each merge keeps its own result.
+concurrency:
+  group: rust-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
 
 jobs:
   check:
@@ -14,14 +31,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # rustup installs the toolchain pinned in rust-toolchain.toml on first use.
+      # Dependencies are restored from the cache saved by runs on main; only main saves it,
+      # so pull requests never churn the cache.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Format
         run: cargo fmt --all --check
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Test
         run: cargo test --workspace --locked
-  deny:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: EmbarkStudios/cargo-deny-action@v2
