@@ -16,10 +16,10 @@ on:
 permissions:
   contents: read
 
-# A newer push to the same pull request supersedes the older run. Runs on main are never
-# cancelled, so each merge keeps its own result.
+# A newer push to the same pull request supersedes the older run. Each push to main gets its
+# own group (keyed on the commit SHA), so no merge's run is cancelled or replaced.
 concurrency:
-  group: rust-${{ github.ref }}
+  group: rust-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
