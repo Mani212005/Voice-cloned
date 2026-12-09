@@ -34,3 +34,38 @@ opt-level = 3
 
 [profile.dev.package.rustfft]
 opt-level = 3
+
+# The vc-text property tests run thousands of generated cases through the planner and the
+# spoken-form rewriter; unoptimized they dominate the whole test run.
+[profile.dev.package.vc-text]
+opt-level = 3
+
+[profile.dev.package.unicode-normalization]
+opt-level = 3
+
+[profile.dev.package.proptest]
+opt-level = 3
+
+[profile.dev.package.rand]
+opt-level = 3
+
+[profile.dev.package.rand_core]
+opt-level = 3
+
+[profile.dev.package.chacha20]
+opt-level = 3
+
+[profile.dev.package.rand_xorshift]
+opt-level = 3
+
+[profile.dev.package.regex-syntax]
+opt-level = 3
+
+[profile.dev.package.bit-set]
+opt-level = 3
+
+[profile.dev.package.bit-vec]
+opt-level = 3
+
+[profile.dev.package.tinyvec]
+opt-level = 3
