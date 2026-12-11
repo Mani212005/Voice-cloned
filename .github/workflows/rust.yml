@@ -1,12 +1,34 @@
 name: rust
 
 on:
+  # Every merge to main runs the full checks, unfiltered.
   push:
     branches: [main]
+  # Pull requests skip the run when only the Python package sources or Python packaging
+  # changed. The repo-rule tests read tracked file names (including any path under the
+  # private data and model directories at any depth) and Markdown links. The ignored
+  # patterns name only files directly inside the existing Python package directories, so
+  # they cannot sit under a private directory, and no Markdown links to a .py file. Every
+  # other path, including Python files in new or nested directories, still triggers the run.
   pull_request:
+    paths-ignore:
+      - "src/voice_clone/*.py"
+      - "src/voice_clone/hfp/*.py"
+      - "src/voice_clone/hfp/assets/*.py"
+      - "pyproject.toml"
+      - "uv.lock"
 
 permissions:
   contents: read
+
+# A newer push to the same pull request supersedes the older run. Each push to main gets its
+# own group (keyed on the commit SHA), so no merge's run is cancelled or replaced.
+concurrency:
+  group: rust-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
 
 jobs:
   check:
@@ -14,14 +36,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # rustup installs the toolchain pinned in rust-toolchain.toml on first use.
+      # Dependencies are restored from the cache saved by runs on main; only main saves it,
+      # so pull requests never churn the cache.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Format
         run: cargo fmt --all --check
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Test
         run: cargo test --workspace --locked
-  deny:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: EmbarkStudios/cargo-deny-action@v2

@@ -1,0 +1,35 @@
+name: deny
+
+on:
+  # Every merge to main re-checks advisories, which change without any commit.
+  push:
+    branches: [main]
+  # Pull requests only run it when something cargo-deny reads has changed.
+  pull_request:
+    paths:
+      - "Cargo.lock"
+      - "**/Cargo.toml"
+      - "deny.toml"
+      - "rust-toolchain.toml"
+      - ".github/workflows/deny.yml"
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request supersedes the older run. Each push to main gets its
+# own group (keyed on the commit SHA), so no merge's run is cancelled or replaced.
+concurrency:
+  group: deny-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  deny:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      # A prebuilt cargo-deny binary: the container action builds a Docker image on every run.
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny
+      - name: Check licences, advisories, bans and sources
+        run: cargo deny check
