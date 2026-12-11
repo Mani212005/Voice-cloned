@@ -48,5 +48,11 @@ jobs:
           uv venv
           uv pip install --constraint constraints.txt --no-deps --editable .
           uv pip install --constraint constraints.txt dbus-fast numpy soxr pytest
+      # Three mSBC tests skip themselves unless the system libsbc.so.1 is present, so
+      # install just that library; nothing else is pulled in.
+      - name: Install libsbc
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libsbc1
       - name: Test
         run: .venv/bin/python -m pytest
