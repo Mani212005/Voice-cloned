@@ -1,0 +1,58 @@
+name: python
+
+on:
+  # Every merge to main runs the tests, unfiltered.
+  push:
+    branches: [main]
+  # Pull requests only run them when the Python package, its tests or its pinned
+  # dependencies have changed.
+  pull_request:
+    paths:
+      - "src/voice_clone/**"
+      - "tests/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/python.yml"
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request supersedes the older run. Each push to main gets its
+# own group (keyed on the commit SHA), so no merge's run is cancelled or replaced.
+concurrency:
+  group: python-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      # The uv download cache is keyed on uv.lock and restored from the run on main; only
+      # main saves it, so pull requests never churn the cache. setup-uv no longer publishes
+      # a moving major tag, so the exact release is pinned.
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.12.24"
+          python-version: "3.14"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
+      # The tests are hermetic and import only dbus-fast, numpy and soxr from the project
+      # dependencies, so the speech stack (torch, torchaudio, openai-whisper, librosa,
+      # soundfile) and its GPU wheels are not installed. Versions still come from uv.lock,
+      # as constraints on the packages the tests need.
+      - name: Install test dependencies
+        run: |
+          uv export --locked --no-hashes --no-emit-project --group dev --output-file constraints.txt
+          uv venv
+          uv pip install --constraint constraints.txt --no-deps --editable .
+          uv pip install --constraint constraints.txt dbus-fast numpy soxr pytest
+      # Three mSBC tests skip themselves unless the system libsbc.so.1 is present, so
+      # install just that library; nothing else is pulled in.
+      - name: Install libsbc
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends libsbc1
+      - name: Test
+        run: .venv/bin/python -m pytest
